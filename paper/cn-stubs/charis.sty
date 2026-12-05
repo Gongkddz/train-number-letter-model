@@ -1,0 +1,10 @@
+\NeedsTeXFormat{LaTeX2e}
+% No-op stub for the Chinese (XeLaTeX) build of the CAS manuscript.
+% The CAS class loads the Type 1 STIX/Charis fonts, whose glyph encoding is
+% wrong under XeLaTeX (math symbols such as \in and \land come out as
+% unrelated characters). With these stubs on the input path the class keeps
+% the default OpenType math instead. They are only used when the Chinese
+% manuscript is compiled with -include-directory=cn-stubs.
+\ProvidesPackage{charis}[2026/12/03 stub for the XeLaTeX build]
+\DeclareOption*{\relax}
+\ProcessOptions\relax

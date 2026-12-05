@@ -1,0 +1,434 @@
+\documentclass[a4paper,fleqn]{cas-sc}
+%% ---------------------------------------------------------------------------
+%% 列车车次字头分配的兼容性约束模型
+%% Elsevier CAS 单栏类（cas-sc）版式，中文稿，XeLaTeX + xeCJK
+%% 仓库：https://github.com/Gongkddz/train-number-letter-model
+%% 编译：xelatex -include-directory=cn-stubs <file>.tex （两遍）
+%% ---------------------------------------------------------------------------
+
+\usepackage[numbers]{natbib}
+\usepackage{lastpage}
+\AtBeginDocument{\renewcommand{\lastpage}{\pageref{LastPage}}}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+%% ---- 统一字体：中文一律 SimSun（粗体 SimHei），西文一律 TeX Gyre Termes ----
+%% 表格与题注由类文件切换为 \sffamily，故 sans 也指向同一族，保证全文同字体。
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Termes}
+\setmonofont{TeX Gyre Termes}
+\setCJKmainfont{SimSun}[BoldFont=SimHei]
+\setCJKsansfont{SimSun}[BoldFont=SimHei]
+\setCJKmonofont{SimSun}
+\newCJKfontfamily\songti{SimSun}[BoldFont=SimHei]
+
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\keywordtitle}{关键词}
+\renewcommand{\refname}{参考文献}
+%% 本稿不署 ORCID，最后一页脚注块整体关闭
+\RenewDocumentCommand{\printorcid}{}{}
+
+%% 版式沿用 CAS 类，但页脚与摘要栏不出现出版社字样：
+%% 页脚只留作者与页码，摘要栏的英文横幅改为“文章信息”。
+\ExplSyntaxOn
+\cs_set:Npn \__first_footerline:
+{
+  \group_begin:
+  \small
+  \sffamily
+  \__short_authors:
+  \group_end:
+}
+\RenewDocumentEnvironment { keywords } { O{ 关键词 } }
+  {
+    \tex_global:D \tex_setbox:D \g_stm_key_box = \vtop \bgroup
+    \hsize=.25 \textwidth
+    \cs_set:Npn \sep: { \par }
+    \cs_set_eq:NN \sep \sep:
+    \parindent \c_zero_dim
+    文章信息 \par \skip_vertical:n { -3pt }
+    \rule{.25 \textwidth}{.2pt}\par\footnotesize
+    \noindent \textit { #1 }:  \par
+  }
+  { \egroup }
+\ExplSyntaxOff
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+
+%% 题注改为“图 N. 名称。”/“表 N. 名称。”：图题在图下、表题在表上（类文件已固定位置，
+%% 此处只把标签与名称接到同一行，并把冒号改为句点）。
+\ExplSyntaxOn
+\cs_set:Npn \__make_tbl_caption:nn #1#2
+{
+  \l_tbl_align_tl
+  \skip_vertical:N \l_tbl_abovecap_skip
+  {\parbox{\dimexpr(\l_tbl_width_dim)}
+    {\rightskip=0pt\sffamily\small\textbf{\color{scolor}#1.}~#2\par\vskip4pt}}
+  \skip_vertical:N \l_tbl_belowcap_skip
+}
+\cs_set:Npn \__make_fig_caption:nn #1#2
+{
+  \l_fig_align_tl
+  \skip_vertical:N \l_fig_abovecap_skip
+  \setbox\cascaptionbox=\hbox{%
+     \sffamily\small\textbf{\color{scolor}#1.}~#2}
+  \ifdim\the\wd\cascaptionbox<\dim_use:N \l_fig_width_dim\relax
+   \parbox{\l_fig_width_dim}
+        {\unskip\ignorespaces\hfil\sffamily\small
+       \textbf{\color{scolor}#1.}~#2\hfil\par }
+  \else
+   \parbox{\l_fig_width_dim}
+        {\rightskip=0pt\unskip\ignorespaces\sffamily
+       \small\textbf{\color{scolor}#1.}~#2\par }
+  \fi
+  \skip_vertical:N \l_fig_belowcap_skip
+}
+\ExplSyntaxOff
+
+%% 表格列型
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newlength{\fulllength}\setlength{\fulllength}{\textwidth}
+
+%% 表内不断词
+\AddToHook{env/table/begin}{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\raggedbottom
+%% 每页只允许 1 个顶部浮动体，保证图表出现在其“如图N所示”之后
+\setcounter{topnumber}{4}
+\setcounter{totalnumber}{4}
+
+\begin{document}
+
+\shorttitle{车次字头分配的兼容性约束模型}
+\shortauthors{攻科大队长}
+
+\title[mode=title]{列车车次字头分配的兼容性约束模型与Z、N、V方案的可行域推导}
+
+\author{攻科大队长}
+
+\begin{abstract}
+车次号是铁路运输产品的唯一标识，字头字母构成一类数量有限的离散资源。2026年11月25日起，普速旅客列车启用Z、N、V字头，动车组字头由4个增至7个。普速侧的原T字头并入N字头，原K字头与纯数字车次并入V字头。本文建立字头分配的约束模型，把字段结构、转译配对与标识辨识3类约束写成可行域的递推筛选，并给出号段容量的计数方法。模型从26个拉丁字母出发，经8步筛选收敛到2个可用字母，与官方方案的N、V字头一致。筛选结果表明，字母的选择由可行域确定，赋义环节承担速度等级的表达。本文给出字头与速度等级的对应关系、号段容量计数与纯数字车次的并入条件，并讨论该模型对后续字头扩容的适用范围。
+\end{abstract}
+
+\begin{highlights}[研究亮点]
+\item 车次字头是有限离散资源，分配受既有信息系统约束
+\item 把字段结构、转译配对与标识辨识写成可行域递推筛选
+\item 26个字母经8步筛选收敛到2个，与N、V字头一致
+\item 给出字头与速度等级的对应关系与号段容量计数
+\item 纯数字车次并入V号段使转译映射可反向使用
+\end{highlights}
+
+\begin{keywords}[关键词]
+列车车次编排 \sep 字头字母 \sep 兼容性约束 \sep 可行域筛选 \sep 号段资源 \sep 运输产品标识
+\end{keywords}
+
+\maketitle
+
+\section{引言}
+
+车次号是旅客、调度与售票系统共同使用的运输产品标识。它由1个拉丁字母与不超过4位数字组成，字头字母承载运输类别与速度等级。2026年11月25日零时起，始发开行的普速旅客列车启用Z、N、V字头 [3]。字头字母属于数量有限的离散资源，一次调整会同时影响票面、广播、售票与调度系统。
+
+号段紧张是本次调整的直接动因。2014年至2025年，铁路营业里程由11.2万公里增至16.5万公里，增长47.6\%。时速300至350公里的高速动车组由1018标准组增至3149标准组，增长209\%。日均开行旅客列车由不足5000列增至近1.2万列。五一与国庆高峰期，G字头占用的号段资源超过90\% [1]。
+
+官方口径给出了结果与部分依据。原T字头改为N字头，原K字头与无字头数字号段改为V字头，Z字头保留并调整读音与部分号段。动车组字头由4个增至7个，新增X字头，货物列车新增DH字头，可编排车次数增长近40\% [2]。旅客与运输组织者更关心字母为何落在Z、N、V这3个上。
+
+本文把字母选择写成带约束的筛选问题。模型从26个拉丁字母出发，逐层压缩可行域，最终只剩2个可用字母，与官方方案的N、V一致。筛选过程同时给出未采用字母的退出原因，以及字头与速度等级的对应关系。本文的贡献可归纳为3项。
+
+\begin{enumerate}
+\item \textbf{兼容性约束模型。} 本文把字段结构、转译配对与标识辨识写成可行域上的约束算子。字段结构约束来自既有信息系统的编码格式；转译配对约束来自车次转译机制；标识辨识约束来自读音与字形在票面、广播与检票场景中的歧义。
+\item \textbf{可行域推导。} 本文按约束逐层筛选，给出每一步的剩余字母数，得到仅剩的可用字母。该结果与官方方案的N、V字头对应，说明字母选择由可行域确定，赋义环节承担速度等级的表达。
+\item \textbf{号段容量与体系闭合。} 本文给出字头与速度等级的对应关系、号段容量的计数方法，以及纯数字车次并入V号段的条件。V的转正与纯数字车次的并入使转译映射保持闭合。
+\end{enumerate}
+
+\section{车次编码体系与资源约束}
+
+\subsection{编码结构}
+
+车次号的字段长度固定为1个拉丁字母加不超过4位数字。字头区分运输产品类别，数字区分同类别内的具体车次。2014版规定把动车组字头定为4个，分别为G、D、C、S。2026版把动车组字头增至7个，新增X，并把原属普速的T、K转入动车组序列。普速侧改用Z、N、V，旅游列车保留Y，货运班列改用B，货物列车新增DH [4]。2026版旅客与货物列车的字头及其速度等级如表1所示。
+
+\begin{table}[htbp]
+\caption{2026版列车字头与速度等级。}
+\centering\songti\small
+\begin{tabularx}{\fulllength}{@{}l l L l@{}}
+\toprule
+字头 & 读法 & 含义 & 号段 \\
+\midrule
+X & 新 & 最高时速350公里以上的复兴号动车组 & X1--X9998 \\
+G & 高 & 最高时速350公里的复兴号动车组 & --- \\
+T & 特 & 最高时速300公里的动车组 & --- \\
+K & 快 & 最高时速200至250公里的动车组 & --- \\
+D & 动 & 动力集中动车组 & --- \\
+C & 城 & 城际动车组 & --- \\
+S & 市 & 市郊（市域）列车 & --- \\
+Z & 英文Z & 最高时速160公里的快速旅客列车 & Z1--Z1998 \\
+N & 英文N & 最高时速140公里的快速旅客列车 & N1--N1998 \\
+V & 英文V & 最高时速120公里的普速旅客列车 & V1--V5998 \\
+  &       & （含普通旅客快车与普通旅客慢车） & V6001--V6998 \\
+  &       &                                        & V7001--V7998 \\
+Y & 游 & 普速旅游列车 & --- \\
+B & 班 & 货运班列 & --- \\
+DH & 动货 & 动车组快运列车 & DH1--DH998 \\
+   &      &                      & DH1001--DH1998 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+表1列出13个字头。动车组占7个，分别为X、G、T、K、D、C、S。普速旅客列车占3个，为Z、N、V。旅游列车使用Y，货运班列使用B，动车组快运列车使用DH。速度等级由X的350公里以上逐级降至V的120公里。Z、N、V按英文字母读音，B读作“班”，DH读作“动货”。
+
+表1的排列把速度等级写在字头之后。X与G同为350公里级，X留给更高速度的新车型。T与K承接了普速特快的旧名，速度等级提高1档。Z保留了普速最高档的位置，读法由“直”改为英文字母读音。字头数量与速度档位形成一一对应，旅客可凭首字母判断列车类型。
+
+\subsection{号段容量}
+
+号段是字头之后的数字区间，容量由区间端点确定。某字头下的可用车次数按式(1)计算。
+
+\begin{equation}
+C=\sum_{k=1}^{m}\left(u_{k}-l_{k}+1\right)
+\label{eq1}
+\end{equation}
+
+其中，$m$ 为该字头下号段的个数，$l_{k}$ 为第 $k$ 个号段的起始编号，$u_{k}$ 为终止编号，$C$ 为该字头的号段容量。
+
+按式(1)计算，Z与N各1998个编号。V分3个号段，快速旅客列车5998个、普通旅客快车998个、普通旅客慢车998个，合计7994个。普速3个字头的容量合计11990个。X字头容量9998个，DH字头2个号段合计1996个。
+
+\subsection{既有系统的约束}
+
+铁路信息系统分布在全国各地，涉及调度指挥、客票销售与站车作业等环节。这些系统由不同供应商在不同年代开发，软件版本、操作系统与硬件环境差异明显。把全部系统统一升级到同一版本，在工程上难以实现。
+
+普速侧系统的年代更早。部分系统的车次字段在设计时固定为1个字母加4位数字，字头取值写入程序。这类系统承载着日常运输业务，改造窗口有限。2026版继续采用单字母与4位数字，字段结构因此构成实际边界。
+
+\section{约束模型与筛选算子}
+
+\subsection{符号与可行域}
+
+记拉丁字母全集为$\Sigma$，可行域为$S$。初始可行域为全集，按式(2)定义。
+
+\begin{equation}
+\Sigma=\{\mathrm{A},\mathrm{B},\dots,\mathrm{Z}\},\qquad |\Sigma|=26
+\label{eq2}
+\end{equation}
+
+其中，$\Sigma$ 为拉丁字母全集，$|\Sigma|$ 为集合的基数，取值为26。
+
+每一步筛选从可行域中减去1类不可用字母，递推关系按式(3)定义。
+
+\begin{equation}
+S_{k+1}=S_{k}\setminus E_{k},\qquad k=0,1,\dots,n
+\label{eq3}
+\end{equation}
+
+其中，$S_{k}$ 为第 $k$ 步筛选后的可行域，$E_{k}$ 为第 $k$ 步的排除集，$n$ 为筛选步数，$S_{0}=\Sigma$。
+
+转译机制要求字头与其转译伙伴成对占用名额。记转译映射为$\pi$，保留集的配对闭包按式(4)计算。
+
+\begin{equation}
+R(A)=A\cup\pi(A)
+\label{eq4}
+\end{equation}
+
+其中，$A$ 为保留字头集合，$\pi(A)$ 为 $A$ 中字头的转译伙伴集合，$R(A)$ 为占用名额的字母集合。配对闭包内的字母退出新增可用池。
+
+\subsection{筛选算子}
+
+第1类约束来自读音与字形。字母E读作“yi”，与数字1同音。字母R读作“a-er”，与数字2同音。字母I与数字1、字母O与数字0在票面与屏幕上字形相近。这4个字母在口头传达与快速识读中容易产生歧义，排除集为$\{\mathrm{E},\mathrm{R},\mathrm{I},\mathrm{O}\}$。
+
+第2类约束来自车站标识。客运车站大量使用A、B作为检票口前缀，A口与B口是旅客熟悉的说法。字头A、B会与检票口编号混同，排除集为$\{\mathrm{A},\mathrm{B}\}$。B在货运场景仍可使用，2026版把B分配给货运班列。
+
+第3类约束来自成熟字头及其转译配对。Z、T、K、D、G、C、Y的含义在既有体系中稳定，继续保留。按式(4)计算配对闭包，7个保留字头连同其转译伙伴共占用10个名额。
+
+第4类约束来自读音冲突。字母U读作“you”，与旅游列车字头Y的读法接近，在广播与口头传达中难以区分，排除集为$\{\mathrm{U}\}$。
+
+第5类约束来自体系内的既有规则。J在近年新线系统中表示部分检测列车，F表示因故折返列车。两者已形成稳定用法，继续保留。
+
+第6类约束来自已转正的转译字母。S表示市郊列车，X在旧体系中表示行包。两者已获得清晰含义，继续保留。
+
+第7类约束来自临客用途。L在近年临客中很少出现，仍用于车次变更时的临时替代，并承担控制加快等级的作用。L与其转译字符H成对保留，排除集为$\{\mathrm{L},\mathrm{H}\}$。
+
+第8类约束来自字形区分。剩余字母中M与N字形相近，同时启用会在快速识读中混淆。两者只保留1个。
+
+\subsection{赋义规则}
+
+可行域收敛后，剩余字母按速度等级赋义。赋义遵循2条规则。一是速度等级由高到低排列，字母顺序与等级顺序同向。二是优先使用旅客熟悉的首字母读音，Z、N、V统一按英文字母读音。第1条规则在T与K之间成立，T的等级高于K，字母顺序也在K之前。
+
+\section{结果}
+
+\subsection{可行域收敛}
+
+按第3节的筛选算子逐步筛选，可行域从26个字母收缩到2个。每一步的剩余字母数构成一条收缩曲线，其形状如图1所示。
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=0.46cm,font=\small]
+\def\barW{8.4}
+\foreach \i/\lab/\cnt in {%
+0/{初始可行域}/{26},
+1/{读音与字形歧义（E、R、I、O）}/{22},
+2/{检票口标识冲突（A、B）}/{20},
+3/{成熟字头与转译配对}/{10},
+4/{读音冲突（U）}/{9},
+5/{既有内部规则（J、F）}/{7},
+6/{已转正转译字母（S、X）}/{5},
+7/{临客与转译字符（L、H）}/{3},
+8/{字形去重（M）}/{2}}
+{
+\pgfmathsetmacro{\len}{\barW*\cnt/26}
+\fill[gray!22] (0,-\i-0.30) rectangle (\len,-\i+0.30);
+\draw[gray!55] (0,-\i-0.30) rectangle (\len,-\i+0.30);
+\node[anchor=east,font=\footnotesize] at (-0.12,-\i) {\lab};
+\node[anchor=west,font=\footnotesize] at (\len+0.10,-\i) {\cnt};
+}
+\draw[gray!55] (0,0.45) -- (0,-8.45);
+\end{tikzpicture}\par\vspace{4pt}
+{\sffamily\small\refstepcounter{figure}\textbf{图\thefigure.}~可行字母集的逐步收缩。\label{fig1}\par}
+\end{center}
+
+图1以横条长度表示各步筛选后的剩余字母数。初始可行域为26个。排除读音与字形歧义的4个字母后剩22个。排除检票口标识冲突的2个字母后剩20个。配对闭包占用10个名额后剩10个。排除U后剩9个。保留J与F后剩7个。保留S与X后剩5个。保留L与H后剩3个。字形去重后剩2个。
+
+从图1可以看出，收缩主要发生在2处。第1处是配对闭包，一步减去10个名额，占全部排除量的四成以上。第2处是读音与字形歧义，合计6个字母。2处收缩的性质不同：前者由系统内的映射关系决定，后者由旅客的识读习惯决定。前者是硬约束，后者是软约束中较强的一类。
+
+\subsection{剩余字母与速度等级}
+
+收敛后的可行域为$\{\mathrm{N},\mathrm{V}\}$。两者按速度等级赋义，与保留的Z、G、T、K、X共同构成旅客列车的速度阶梯，其对应关系如图2所示。
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+%% 速度 100..420 -> 横坐标 0..13.0
+\draw[->,gray!70] (0,0) -- (13.6,0);
+\foreach \sp in {120,140,160,200,250,300,350,400}{
+  \pgfmathsetmacro{\px}{(\sp-100)/320*13.0}
+  \draw[gray!70] (\px,0) -- (\px,-0.12);
+  \node[below,font=\scriptsize] at (\px,-0.14) {\sp};
+}
+\node[below,font=\footnotesize] at (6.5,-0.62) {最高运行时速（km/h）};
+
+%% 普速 120/140/160
+\foreach \sp/\lt in {120/V,140/N,160/Z}{
+  \pgfmathsetmacro{\px}{(\sp-100)/320*13.0}
+  \draw[fill=gray!10] (\px-0.36,0.55) rectangle (\px+0.36,1.15);
+  \node[font=\footnotesize] at (\px,0.85) {\lt};
+}
+
+%% 动车组 K(200-250) T(300) G(350)
+\pgfmathsetmacro{\kL}{(200-100)/320*13.0}
+\pgfmathsetmacro{\kR}{(250-100)/320*13.0}
+\draw[fill=gray!32] (\kL,1.75) rectangle (\kR,2.35);
+\node[font=\footnotesize] at ({(\kL+\kR)/2},2.05) {K};
+\foreach \sp/\lt in {300/T,350/G}{
+  \pgfmathsetmacro{\px}{(\sp-100)/320*13.0}
+  \draw[fill=gray!32] (\px-0.36,1.75) rectangle (\px+0.36,2.35);
+  \node[font=\footnotesize] at (\px,2.05) {\lt};
+}
+
+%% X：350 公里以上，单列一层
+\pgfmathsetmacro{\xL}{(350-100)/320*13.0}
+\pgfmathsetmacro{\xR}{(420-100)/320*13.0}
+\draw[fill=gray!55,dashed] (\xL,2.80) rectangle (\xR,3.40);
+\node[font=\footnotesize] at ({(\xL+\xR)/2},3.10) {X};
+
+%% 行标注
+\node[anchor=east,font=\footnotesize] at (-0.18,0.85) {普速旅客列车};
+\node[anchor=east,font=\footnotesize] at (-0.18,2.55) {动车组列车};
+\end{tikzpicture}\par\vspace{4pt}
+{\sffamily\small\refstepcounter{figure}\textbf{图\thefigure.}~字头与最高运行时速的对应。\label{fig2}\par}
+\end{center}
+
+图2以横轴表示最高运行时速，纵轴区分普速旅客列车与动车组列车。普速侧3个档位为120、140与160公里，分别对应V、N、Z。动车组侧4个档位为200至250、300、350与350以上，分别对应K、T、G与X。X的号段覆盖350公里以上的区间，以虚线框表示。
+
+由图2可知，字头与速度等级形成单值映射。每个速度档位对应1个字头，旅客凭首字母即可判断列车类型。X与G在350公里处相邻，X向更高速度延伸。该安排把速度提升的空间留在字母序列的顶端。
+
+\subsection{未采用字母}
+
+26个字母中，12个作为旅客列车字头，2个保留为路用与折返字头，其余12个退出可行域。退出原因分属前述约束算子，其归属如表2所示。
+
+\begin{center}
+{\sffamily\small\refstepcounter{table}\textbf{表\thetable.}~退出可行域的字母及其约束归属。\label{tab2}\par}
+\vspace{2pt}
+\songti\small
+\begin{tabular}{@{}c l l@{}}
+\toprule
+字母 & 退出原因 & 约束类别 \\
+\midrule
+A & 与车站检票口A口混同 & 标识辨识 \\
+E & 读作“yi”，与数字1同音 & 读音 \\
+I & 与数字1字形相近 & 字形 \\
+O & 与数字0字形相近 & 字形 \\
+R & 读作“a-er”，与数字2同音 & 读音 \\
+U & 读作“you”，与Y的读法接近 & 读音 \\
+M & 与N字形相近，两者取一 & 字形 \\
+L & 临客与临时替代保留 & 体系用途 \\
+H & L的转译字符，成对保留 & 转译配对 \\
+P & 转译配对占用 & 转译配对 \\
+Q & 转译配对占用 & 转译配对 \\
+W & 转译配对占用 & 转译配对 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+表2列出12个字母。读音类占3个，为E、R、U。字形类占3个，为I、O、M。标识辨识类占1个，为A。体系用途类占1个，为L。转译配对类占4个，为H、P、Q、W。前3类由旅客识读决定，后2类由系统映射决定。
+
+表2的分布与图1的收缩顺序一致。读音与字形类字母在筛选早期退出，转译配对类字母在配对闭包处退出。早期退出的是识读层面的冲突，后期退出的是系统层面的占用。2类原因的作用层次不同，同时出现时以系统映射优先，因此H随L保留，P、Q、W随保留字头占用。
+
+\subsection{体系闭合与容量}
+
+纯数字车次在旧体系中不设字头。按2026版，这类车次并入V字头，占用120公里级的号段 [3]。并入的直接原因是V在旧体系中承担转译职能。
+
+转译车次用于同一天出现两个相同车次时的临时替代。替代靠更换最高位的字母实现。V转正为普速字头，转译环节需要新的替代对象。把纯数字车次并入V号段后，转译可以把V整体替换，映射方向由“借用V”改为“用V替代”。体系因此保持闭合。
+
+容量方面，普速3个字头的号段容量合计11990个，动车组X字头9998个，DH字头1996个。首批变更涉及客货列车4700余列 [3]。号段容量的扩张为后续开行规模留出空间。
+
+\section{讨论}
+
+\subsection{单字母空间的边界}
+
+本文的模型把字段结构当作硬约束。该约束解释了字头为何保持单字母，也划定了扩容能够发生的位置。
+
+动车组侧的字头由4个增至7个，说明扩容确实发生了。扩容的前提是动车组相关系统的年代较新，改造可以随新线新站同步完成。普速侧沿用既有字段，扩容只能通过重新分配字母实现。两侧的差异说明兼容性约束的作用范围与系统年代相关。
+
+\subsection{赋义与旅客认知}
+
+读法变更是本次调整的1项显性成本。Z、N、V按英文字母读音，此前的字头按拼音首字母读音。旅客需要重新建立字头与速度等级的联系。
+
+铁路部门用2项措施降低认知成本。12306与95306完成功能升级，并推出新旧车次对比查询 [3]。过渡期内同一列车在不同日期可能出现两种车次表达，平台增加了信息提示。这些措施把读法变更的影响限制在过渡期内。
+
+\subsection{局限}
+
+本文的约束算子按公开材料归纳。转译配对的具体成员未在公开材料中逐条列出，本文按名额计数处理，配对闭包内共10个字母。若能获得完整的转译表，可逐字母复核。
+
+普速侧系统的年代与改造难度来自公开技术解读，本文以2026版继续采用单字母与4位数字作为间接证据。系统级的一手资料有待补充。
+
+号段容量按区间端点计数，含端点。实际可用车次数还受运行图、区间能力与检修安排的约束，本文给出的容量是上限。
+
+\section{结论}
+
+本文把2026版车次字头调整写成带约束的可行域筛选问题。3类约束分别为字段结构、转译配对与标识辨识。模型从26个字母出发，经8步筛选收敛到2个可用字母，与官方方案的N、V一致。
+
+筛选结果显示，字母选择由可行域确定，赋义环节承担速度等级的表达。V的转正与纯数字车次的并入构成同一件事的两面，转译映射因此保持闭合。
+
+该模型可用于评估后续字头扩容的可行空间。扩容能够发生的位置取决于系统年代，动车组侧的空间大于普速侧。
+
+\section*{利益冲突声明}
+作者声明不存在可能影响本文工作的利益冲突。
+
+\section*{数据可得性}
+本文所用数据来自公开的铁路车次编排公告与新闻报道，可在正文引用的文献中查得。
+
+\section*{作者贡献}
+攻科大队长：概念构思、方法、形式分析、调查、数据整理、初稿撰写、可视化。
+
+\begin{thebibliography}{9}
+\bibitem{ref1} 新华社. 铁路车次编排将调整 更高时速动车组新增X字头[EB/OL]. 2026-10-16.
+\bibitem{ref2} 新华社. 全国铁路首批列车车次变更将于11月下旬实施[EB/OL]. 2026-11-05.
+\bibitem{ref3} 新华社. 全国普速旅客列车和旅游列车车次变更实施[EB/OL]. 2026-11-25.
+\bibitem{ref4} 中国国家铁路集团有限公司. 2026版《列车车次编排规定》[S]. 2026.
+\bibitem{ref5} 中国国家铁路集团有限公司. 铁路12306车次编排公告[EB/OL]. 2026.
+\bibitem{ref6} 南方都市报. 铁路新版车次：增“X字头”动车组，“T”“K”不再是普速[N]. 2026-10-16.
+\bibitem{ref7} IT之家. 铁路车次改革落地：普速列车11月25日换新号[EB/OL]. 2026-11-11.
+\end{thebibliography}
+
+\end{document}

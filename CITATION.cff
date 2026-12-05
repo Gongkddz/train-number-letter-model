@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "引用本仓库时请使用以下信息。"
+title: "列车车次字头分配的兼容性约束模型与 Z、N、V 方案的可行域推导"
+abstract: >-
+  2026 版《列车车次编排规定》把普速旅客列车的字头改为 Z、N、V。本文将字头分配建模为带约束的
+  可行域筛选问题，把字段结构、转译配对与标识辨识写成约束算子，从 26 个拉丁字母逐步收敛到 2 个
+  可用字母，与官方方案的 N、V 一致，并给出字头与速度等级的对应关系与号段容量计数。
+authors:
+  - name: "攻科大队长"
+version: "1.0.0"
+date-released: "2026-12-06"
+license: CC-BY-4.0
+repository-code: "https://github.com/Gongkddz/train-number-letter-model"
+keywords:
+  - 列车车次编排
+  - 字头字母
+  - 兼容性约束
+  - 可行域筛选
+  - 号段资源
+  - 运输产品标识
+language: zh
