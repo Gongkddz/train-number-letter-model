@@ -10,7 +10,7 @@
 [![Manuscript](https://img.shields.io/badge/Manuscript-CC%20BY%204.0-lightgrey)](MANUSCRIPT-LICENSE.md)
 [![Language](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-%E4%B8%AD%E6%96%87-red)](#)
 
-[论文 PDF](paper/manuscript.pdf) · [LaTeX 源文件](paper/manuscript.tex) · [数据表](data/) · [复现](#复现) · [引用](#引用)
+[论文 PDF](paper/manuscript.pdf) · [Release 下载](https://github.com/Gongkddz/train-number-letter-model/releases/latest) · [LaTeX 源文件](paper/manuscript.tex) · [数据表](data/) · [复现](#复现) · [引用](#引用)
 
 </div>
 
