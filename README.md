@@ -24,7 +24,7 @@
 
 答案是 **2 个**。而且正好是官方方案的 N 和 V。
 
-> 这篇稿子是用 [sci-paper-writing](https://github.com/) 的写作规范从零起草的分析性论文，不是实验类研究。数据全部来自公开报道与 2026 版规定，没有一手系统资料。
+> 这是一篇分析性论文，不是实验类研究：没有数据集、没有指标表，论证靠约束建模与公开材料核对。
 
 ## 结论速览
 
@@ -36,16 +36,13 @@
 
 筛选链条：`26 → 22 → 20 → 10 → 9 → 7 → 5 → 3 → 2`
 
-<table>
-<tr>
-<td width="50%"><img src="docs/figure1-funnel.png" alt="可行字母集的逐步收缩"></td>
-<td width="50%"><img src="docs/figure2-speed-ladder.png" alt="字头与最高运行时速的对应"></td>
-</tr>
-<tr>
-<td align="center"><sub>图 1　可行字母集的逐步收缩</sub></td>
-<td align="center"><sub>图 2　字头与最高运行时速的对应</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/figure1-funnel.png" alt="可行字母集的逐步收缩" width="92%">
+</p>
+
+<p align="center">
+  <img src="docs/figure2-speed-ladder.png" alt="字头与最高运行时速的对应" width="92%">
+</p>
 
 最后剩下的 N 与 V 按速度等级赋义：Z 160 km/h、N 140 km/h、V 120 km/h。V 的转正与纯数字车次并入 V 号段是同一件事的两面 —— 转译映射因此可以反向使用，体系保持闭合。
 
